@@ -94,7 +94,7 @@ and the affiliations become
 
 ### Keywords, abstract, and bibliography
 
-Keywords are separated by a comma. This means
+Keywords are defined in the preamble and separated by a comma. This means
 ```latex
 \keywords{Something \and Something else}
 ```
@@ -123,9 +123,9 @@ Putting everything together we end up with the converted `iacrtrans` template to
 \addaffiliation[city={City},
                 country={Country}]{Institute B}
 \title{My New Paper}
+\keywords{Something, Something else}
 \begin{document}
 \maketitle
-\keywords{Something, Something else}
 \begin{abstract}
   In this paper we prove that the One-Time-Pad has perfect security.
 \end{abstract}
