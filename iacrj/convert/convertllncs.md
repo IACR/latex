@@ -120,7 +120,7 @@ and the affiliations become
 
 ### Keywords, abstract, and bibliography
 
-Keywords are defined before the abstract and separated by a comma. This means
+Keywords are defined in the preamble and separated by a comma. This means
 ```latex
 \keywords{First keyword \and Second keyword \and Another keyword.}
 ```
@@ -138,7 +138,6 @@ Putting everything together we end up with the converted `llncs` template to the
 
 ```latex
 \documentclass{iacrj}
-\begin{document}
 \title[running={Abbreviated paper title}]{Contribution Title}
 \addauthor[inst=1,
            orcid={0000-1111-2222-3333},
@@ -161,8 +160,9 @@ Putting everything together we end up with the converted `llncs` template to the
 \addaffiliation[department={ABC Institute},
                 city={Heidelberg},
                 country={Germany}]{Rupert-Karls-University Heidelberg}
-\maketitle
 \keywords{First keyword, Second keyword, Another keyword}
+\begin{document}
+\maketitle
 \begin{abstract}
 The abstract should briefly summarize the contents of the paper in
 15--250 words.

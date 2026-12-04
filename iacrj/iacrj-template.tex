@@ -127,14 +127,14 @@
 % A footnote can be placed on the front page without a symbol / numbering using:
 %\genericfootnote{This is the full version of our paper published at XX}
 
-\begin{document}
-
-\maketitle
-
-% Provide the keywords *before* the abstract
+% Provide the keywords in the preamble
 % When keywords contain macros provide the text version as the optional argument
 \newcommand{\Dirac}{Dirac}
 \addkeywords[Dirac delta function, unit impulse]{\Dirac~$\delta$ function, unit impulse}
+
+\begin{document}
+
+\maketitle
 
 % Provide the abstract of your paper
 \begin{abstract}

@@ -108,7 +108,7 @@ and the affiliations become
 
 ### Keywords, abstract, and bibliography
 
-Keywords are defined *before* the abstract and separated by a comma. This means
+Keywords are defined in the preamble and separated by a comma. This means
 ```latex
 \begin{IEEEkeywords}
 component, formatting, style, styling, insert
@@ -128,7 +128,6 @@ Putting everything together we end up with the converted `ieeetran` template to 
 
 ```latex
 \documentclass{iacrj}
-\begin{document}
 \title{Conference Paper Title}
 \addauthor[inst=1,
            orcid={ORCID-author-one},
@@ -142,8 +141,9 @@ Putting everything together we end up with the converted `ieeetran` template to 
 \addaffiliation[city={city two},
                 country={Country two},
                 department={department two}]{organization two}
-\maketitle
 \keywords{component, formatting, style, styling, insert}
+\begin{document}
+\maketitle
 \begin{abstract}
 Abstract text.
 \end{abstract}
