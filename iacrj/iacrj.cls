@@ -13,18 +13,15 @@
 %%
 %% This work has the LPPL maintenance status `maintained'.
 %%
-%% The Current Maintainer of this work is Kevin S. McCurley,
-%% <latex-admin@iacr.org>
-%%
-%% This work consists of the files metacapture.sty, metacapture-doc.tex,
-%% metacapture-doc.pdf, and metacapture-sample.tex.
+%% The Current Maintainer of this work is Joppe W. Bos and 
+%% Kevin S. McCurley, <latex-admin@iacr.org>
 
-\def\fileversion{0.9.4}
-\def\filedate{2026/07/15}
+\def\IACR@fileversion{0.9.5}
+\def\IACR@filedate{2026/12/15}
 
-\NeedsTeXFormat{LaTeX2e}[1995/12/01]
-\typeout{^^J  ***  LaTeX class for IACR Journals v\fileversion\space ***^^J}
-\ProvidesClass{iacrj}[\filedate]
+\NeedsTeXFormat{LaTeX2e}[2021/06/01]
+\typeout{^^J  ***  LaTeX class for IACR Journals v\IACR@fileversion\space ***^^J}
+\ProvidesClass{iacrj}[\IACR@filedate\space v\IACR@fileversion\space IACR journal class]
   
 % Common definitions
 
@@ -44,9 +41,6 @@
   \else%
   \wlog{---------------------------iacrj:closed with \currfileabspath}%
   \fi}
-
-% expl3: wrapper package for experimental LaTeX3
-\RequirePackage{expl3}
 
 % xkeyval: extension of the keyval package
 %          This offers additional macros for setting keys and
@@ -104,6 +98,14 @@
 % \IACR@DOI, \IACR@fp, \IACR@no, and \IACR@vol
 
 \ifx\@IACRversion\undefined\def\@IACRversion{preprint}\fi
+\ifx\@IACRjournal\undefined
+  \ClassError{iacrj}{No journal specified}{%
+    Use \string\documentclass[journal=cic]{iacrj},
+    with journal=cic, journal=tosc, or journal=tches.^^J%
+    Continuing with journal=cic.}%
+  \def\@IACRjournal{cic}%
+\fi
+
 \InputIfFileExists{\jobname.iacrmetadata}{
   \typeout{Read journal metadata}%
 }{}
@@ -120,7 +122,7 @@
       \def\publname{IACR Transactions on Cryptographic Hardware and Embedded Systems}%
       \def\IACR@EISSN{2569-2925}%
     }{%
-      \ClassError{iacrj}{Invalid journal option \@IACRjournal}
+      \ClassError{iacrj}{Invalid journal option \@IACRjournal}{}
     }
   }
 }
@@ -176,12 +178,6 @@
 
 \setcounter{tocdepth}{2}
 
-\@ifpackageloaded{biblatex}{}{%
-  \bibliographystyle{alphaurl}%
-  \def\bibliographystyle#1{%
-    \ClassError{iacrj}{The bibliography style is set by iacrj.cls and may not be changed by the author}{}%
-  }}
-
 \if@anonymous
   \RequirePackage[maketitle=iacrj,anonymous,notitlefootnote]{metacapture}
 \else
@@ -201,12 +197,6 @@
     % TODO: Note that latex now has the \disable@package@load method. It's not clear if we
     % should use that instead.
     \ClassError{iacrj}{The natbib package is not supported}{}}{}
-  \ifpdftex
-    % TU encoding is only available with XeTeX and LuaTeX.
-    % Defaulting to T1 encoding.
-    % fontenc: Standard package for selecting font encodings
-    \RequirePackage[T1]{fontenc}
-  \fi
   %
   \if@anonymous
     \hypersetup{pdfauthor={hidden for submission}}
@@ -257,7 +247,7 @@
     % The documentation recommends to load this package last.
     \RequirePackage{totpages}
   }{}% final
-  \@ifpackageloaded{savetrees}{\ClassError{iacrj}{The~savetrees~package~is~not~allowed}{}}
+  \@ifpackageloaded{savetrees}{\ClassError{iacrj}{The savetrees package is not allowed}{}}{}
 }
 
 % The TotPages label is not defined until after the \begin{document}.
@@ -272,9 +262,8 @@
 % afterpage: execute command after the next page break
 \RequirePackage{afterpage}
 
+% tikz: create PostScript and PDF graphics in TeX (used for the crossmark image)
 \RequirePackage{tikz}
-\ProcessOptions\relax
-\usetikzlibrary{svg.path}
 
 % Macro for crossmark image.
 \definecolor{c948f8f}{RGB}{148,143,143}
@@ -345,29 +334,33 @@
   \gdef\@IACR@docdate@defined{1}%
 }
 
-% Ensure the bookmark for the reference points to the section header
-% Insert a PDF anchor into the beginning of \refname
-\let\oldrefname\refname%
-\def\refname{\leavevmode\texorpdfstring{\vbox to 0pt{\vss\pdfdest name{references}XYZ\vskip\baselineskip}\relax\oldrefname}{\oldrefname}}%
+% Ensure the bookmark for the references points to the section header:
+% insert a PDF anchor (named destination) at the beginning of \refname.
+% \pdf_destination:nn works with pdfTeX, LuaTeX and XeTeX.
+\ExplSyntaxOn
+\cs_new_protected:Npn \IACR@referencesdest
+  { \pdf_destination:nn { references } { xyz } }
+\ExplSyntaxOff
+\let\oldrefname\refname
+\def\IACR@refname{\leavevmode\texorpdfstring{\vbox to 0pt{\vss\IACR@referencesdest\vskip\baselineskip}\relax\oldrefname}{\oldrefname}}
+\let\refname\IACR@refname
 
 \apptocmd{\thebibliography}{%
-  \def\@currentHref{references}\relax%
-  \addcontentsline{toc}{section}{References}%
-}{}{}
+  \def\@currentHref{references}%
+  \addcontentsline{toc}{section}{\oldrefname}%
+}{}{%
+  \ClassWarning{iacrj}{Could not patch \string\thebibliography;
+    the references will not appear in the table of contents}%
+}
 
 \AtEndPreamble{%
   \@ifpackageloaded{babel}{%
     % Ensure the bookmark for the reference points to the section header
     % Insert a PDF anchor into the beginning of \refname
     % Add this to captionsenglish to avoid problems when babel is used
-    \addto\captionsenglish{%
-      \gdef\refname{\leavevmode\texorpdfstring{\vbox to 0pt{\vss\pdfdest name{references}XYZ\vskip\baselineskip}\relax\oldrefname}{\oldrefname}}%
-    }%
+    \addto\captionsenglish{\let\refname\IACR@refname}%
   }{}%
 }
-
-% for backwards compatibility with older iacrj.
-\NewDocumentCommand{\keywords}{om}{\IfNoValueTF{#1}{\addkeywords{#2}}{\addkeywords[#1]{#2}}}
 
 % if the author decides to use biblatex, then we pass options for the style to enforce
 % consistent look and feel.
@@ -388,15 +381,18 @@
     }
     \labelelement{\field[strwidth=2,strside=right]{year}}
   }
-  %% \DeclareNameFormat{author}{%
-  %%   \usebibmacro{name:given-family}{\namepartfamily}{\namepartgiven}{\namepartprefix}{\namepartsuffix}%
-  %% }%
 \else % did not invoke \documentclass[biblatex]{iacrj}
+  % BibTeX workflow: the bibliography style is fixed by the class.
+  \bibliographystyle{alphaurl}%
+  \def\bibliographystyle#1{%
+    \ClassError{iacrj}{The bibliography style is set by iacrj.cls and may not be changed by the author}{}%
+  }%
+  % biblatex must be requested via the class option, not \usepackage.
   \AtBeginDocument{%
     \@ifpackageloaded{biblatex}{%
-      \ClassError{iacrj}{biblatex should be loaded with \@backslashchar documentclass[biblatex]{iacrj}}%
-    }%
-  }
+      \ClassError{iacrj}{biblatex should be loaded with \@backslashchar documentclass[biblatex]{iacrj}}{}%
+    }{}%
+  }%
 \fi%!biblatex
 
 % xurl: Allow URL breaks at any alphanumerical character
@@ -422,8 +418,8 @@
         \ifx\IACR@EISSN\@empty\else{ISSN~\IACR@EISSN, }\fi%
         Vol.~\IACR@vol, No.~\IACR@no, \IACR@lp\ pages.}
       \ifx\IACR@DOI\@empty\else\fancyhead[R]{\small%
-        \begin{tabular}{r}\href{https://doi.org/\IACR@DOI}{https://doi.org/\IACR@DOI}\ifx\IACR@CROSSMARKURL\@empty\else\vspace{2px}\\%
-          \href{\IACR@CROSSMARKURL}{\crossmarkimage{.35}}\fi\end{tabular}}\fi%
+        \begin{tabular}{r}\href{https://doi.org/\IACR@DOI}{https://doi.org/\IACR@DOI}\ifx\IACR@CROSSMARKURL\@empty\else\\[2pt]%
+  \href{\IACR@CROSSMARKURL}{\crossmarkimage{.35}}\fi\end{tabular}}\fi%
     }{% only CiC uses crossref at this time.
     \fancyhead[L]{%
       \small%
@@ -434,7 +430,7 @@
       \ifx\IACR@DOI\@empty\else\href{https://doi.org/\IACR@DOI}{DOI: \IACR@DOI}\fi
     }}%
   }{}% final
-  \ifx\@METAC@license\@empty\else%
+  \ifx\METAC@license\@empty\else%
     % If \license is provided show this for preprint and final (not for submission)
     \ifcsstring{@IACRversion}{submission}{}{%
       \fancyfoot[L]{%
@@ -467,7 +463,7 @@
         }%
       }%
     }% !if @IACRversion != submission
-  \fi% !\@METAC@license
+  \fi% !\METAC@license
   \renewcommand{\headrulewidth}{0pt}
   \renewcommand{\footrulewidth}{0pt}
   }
@@ -504,17 +500,17 @@
   \global\setbox\measurerunningauthors=\hbox{\IACR@runningauthors}
   \if@anonymous\else%
     \ifdim\wd\measurerunningauthors>2\@maxrunningwidth % more than two lines
-      \ClassError{iacrj}{List of authors is too long for running head. Please use \string\authorrunning\space to fix this}{}%
+      \ClassError{iacrj}{List~of~authors~is~too~long~for~running~head. Please~use~\string\authorrunning\space to~fix~this}{}%
     \fi
     \ifdim\wd\measurerunningauthors>\@maxrunningwidth
-      \ClassWarning{iacrj}{List of authors is too long for running head. Please use \string\authorrunning\space to fix this}{}
+      \ClassWarning{iacrj}{List~of~authors~is~too~long~for~running~head. Please~use~\string\authorrunning\space to~fix~this}{}
     \fi
   \fi
   \thispagestyle{title}
   \renewcommand{\markboth}[2]{}
   \pagestyle{fancy}
-  \def\pagestyle#1{\ClassError{iacrj}{The pagestyle is set by iacrj.cls and may not be changed by the author}{}}
-  \def\pagenumbering#1{\ClassError{iacrj}{The page numbering is set by iacrj.cls and may not be changed by the author}{}}
+  \def\pagestyle#1{\ClassError{iacrj}{The~pagestyle~is~set~by~iacrj.cls~and~may~not~be~changed~by~the~author}{}}
+  \def\pagenumbering#1{\ClassError{iacrj}{The~page~numbering~is~set~by~iacrj.cls~and~may~not~be~changed~by~the~author}{}}
 }
 \ExplSyntaxOff
 
@@ -522,13 +518,15 @@
 \global\let\@genericfootnote\@empty
 
 \newcommand\genericfootnote[1]{%
-  \ifx\@onlypreamble\@notprerr% in the document.
-    \@ifpackageloaded{hyperref}{\begin{NoHyper}}{}%
+  \ifx\@onlypreamble\@notprerr % in the document
+    \begingroup
+      \@ifpackageloaded{hyperref}{\begin{NoHyper}}{}%
       \renewcommand\thefootnote{}\footnotetext{#1}%
-    \@ifpackageloaded{hyperref}{\end{NoHyper}}{}
-  \else% in the preamble, so save it for later.
+      \@ifpackageloaded{hyperref}{\end{NoHyper}}{}%
+    \endgroup
+  \else % in the preamble, so save it for later
     \gdef\@genericfootnote{#1}%
-  \fi%
+  \fi
 }
 
 % autoref: capitals for Sections, and adding Algorithm
@@ -569,10 +567,13 @@
 % amsmath: AMS mathematical facilities for LATEX
 % amssymb: defines all the symbols found in the AMS symbol fonts
 % amsthm: typesetting theorems (AMS style)
-%\RequirePackage{amsmath,amssymb,amsthm}
-\RequirePackage{amsthm}
+
 % mathtools: mathematical tools to use with amsmath
 \RequirePackage{mathtools}
+
+%\RequirePackage{amsmath,amssymb,amsthm}
+\RequirePackage{amsthm}
+
 \theoremstyle{definition}%
 \newtheorem{definition}{Definition}%
 \newtheorem{example}{Example}%
@@ -627,61 +628,72 @@
 \fi
 
 % Line # for submission
-\newcommand\linenomathWithnumbersforAMS{%
-  \ifLineNumbers
-    \ifnum\interlinepenalty>-\linenopenaltypar
-      \global\holdinginserts\thr@@
-      \advance\interlinepenalty \linenopenalty
-      \ifhmode                                   % v4.3
-        \advance\predisplaypenalty \linenopenalty
-      \fi
-      \advance\interdisplaylinepenalty \linenopenalty
-    \fi
-  \fi
-  \ignorespaces
-}
-
 \newcommand\IACR@linenumbers{%
   % lineno: line numbers on paragraphs
-  \RequirePackage[mathlines]{lineno}
-  \def\linenumberfont{\normalfont\tiny\sffamily\color{gray}}
-  % Taken from http://phaseportrait.blogspot.fr/2007/08/lineno-and-amsmath-compatibility.html
+  \RequirePackage[mathlines]{lineno}%
+  \def\linenumberfont{\normalfont\tiny\sffamily\color{gray}}%
+  % lineno v5.0 (2022/07/30) and later patch the amsmath environments
+  % themselves. Apply the old manual patch only for older versions.
+  \@ifpackagelater{lineno}{2022/07/30}{}{\IACR@oldlinenoamspatch}%
+  \AtBeginDocument{\linenumbers}%
+}
+
+% Fallback for lineno < v5.0, based on
+% http://phaseportrait.blogspot.fr/2007/08/lineno-and-amsmath-compatibility.html
+\newcommand\IACR@oldlinenoamspatch{%
+  \newcommand\linenomathWithnumbersforAMS{%
+    \ifLineNumbers
+      \ifnum\interlinepenalty>-\linenopenaltypar
+        \global\holdinginserts\thr@@
+        \advance\interlinepenalty \linenopenalty
+        \ifhmode
+          \advance\predisplaypenalty \linenopenalty
+        \fi
+        \advance\interdisplaylinepenalty \linenopenalty
+      \fi
+    \fi
+    \ignorespaces
+  }%
   \newcommand*\patchAmsMathEnvironmentForLineno[1]{%
     \expandafter\let\csname old##1\expandafter\endcsname\csname ##1\endcsname
     \expandafter\let\csname oldend##1\expandafter\endcsname\csname end##1\endcsname
     \renewenvironment{##1}%
-    {\linenomathWithnumbersforAMS\csname old##1\endcsname}%
-    {\csname oldend##1\endcsname\endlinenomath}%
+      {\linenomathWithnumbersforAMS\csname old##1\endcsname}%
+      {\csname oldend##1\endcsname\endlinenomath}%
   }%
   \newcommand*\patchBothAmsMathEnvironmentsForLineno[1]{%
     \patchAmsMathEnvironmentForLineno{##1}%
     \patchAmsMathEnvironmentForLineno{##1*}%
   }%
   \AtBeginDocument{%
-    \linenumbers
     \patchAmsMathEnvironmentForLineno{equation*}%
     \patchBothAmsMathEnvironmentsForLineno{align}%
     \patchBothAmsMathEnvironmentsForLineno{flalign}%
     \patchBothAmsMathEnvironmentsForLineno{alignat}%
     \patchBothAmsMathEnvironmentsForLineno{gather}%
     \patchBothAmsMathEnvironmentsForLineno{multline}%
-  }
+  }%
 }
+
 \ifcsstring{@IACRversion}{submission}{\IACR@linenumbers}{}
 \ifcsstring{@IACRversion}{final}{%
   \InputIfFileExists{\jobname.copyedit}{% turn on linenumbers and
     % input any additional commands for copy editing.
     \typeout{^^JCopy editing enabled^^J}\IACR@linenumbers}{}
 }{}
+
 % microtype: subliminal refinements towards typographical perfection
 \RequirePackage{microtype}
 
-% We load lmodern to get latin modern fonts but only in pdflatex.
-% Lualatex already uses latin modern for text and cm for math.
+% Under pdfLaTeX, select T1 encoding and Latin Modern fonts.
+% XeLaTeX and LuaLaTeX use TU encoding and Latin Modern by default.
 \ifpdftex
+  % fontenc: Standard package for selecting font encodings
+  \RequirePackage[T1]{fontenc}
   % lmodern: Latin modern fonts in outline formats
   \RequirePackage{lmodern}
 \fi
+
 \ExplSyntaxOn
 \AddToHook{cmd/maketitle/before}{%
   % Generic footnote and e-mails are displayed without markers
@@ -692,21 +704,25 @@
     \@ifpackageloaded{hyperref}{\end{NoHyper}}{}
     \endgroup
   \fi
-  \if@anonymous\else%
-    \begingroup
-      \@ifpackageloaded{hyperref}{\begin{NoHyper}}{}%
-      \renewcommand\thefootnote{}\footnotetext{\g_metac_displayemails_tl}%
-      \@ifpackageloaded{hyperref}{\end{NoHyper}}{}
-    \endgroup
-  \fi%
+ \if@anonymous\else
+    \tl_if_empty:NF \g_metac_displayemails_tl
+      {
+        \begingroup
+          \@ifpackageloaded{hyperref}{\begin{NoHyper}}{}
+          \renewcommand\thefootnote{}\footnotetext{\g_metac_displayemails_tl}
+          \@ifpackageloaded{hyperref}{\end{NoHyper}}{}
+        \endgroup
+      }
+  \fi
 }
 \ExplSyntaxOff
 
 % Store the default font family used
-\let\store@font\familydefault%
+\let\store@font\familydefault
 
 % Store the paper width
-\let\store@paperwidth\paperwidth%
+\newdimen\store@paperwidth
+\global\store@paperwidth=\paperwidth
 
 % One might get an “Unused global options” warning for some of our options.
 % This can be removed using the \XKV@useoption command provided by the xkeyval

@@ -37,7 +37,7 @@
 \def\BibLaTeX{Bib\LaTeX}
 
 \title[running  = {The iacrj document class}]{How to Use the IACR Journal Document Class}
-\subtitle{iacrj LaTeX Class Documentation (v0.9.4)}
+\subtitle{iacrj LaTeX Class Documentation (v0.9.5)}
 % We remove the date from the footer on this document.
 \documentdate{}
 
@@ -61,8 +61,8 @@
                ]{NXP Semiconductors}
 \addaffiliation[country={United States}]{Self}
 
-\keywords[Template, LaTeX, IACR]{Template,
-\LaTeX, IACR}
+\addkeywords[Template, LaTeX, IACR]{Template,\LaTeX, IACR}
+
 \begin{document}
 \maketitle
 
@@ -508,12 +508,12 @@ All references should have DOIs if at all possible.
 You must use either \BibTeX\ or \BibLaTeX; you may not format your own bibliography.
 If you use \BibTeX, then the \texttt{iacrj} class will load the
 \verb+\bibliographystyle{alphaurl}+ style.  You may not change
-this. If you use \BibLaTeX, then this is done using
-\verb+\documentclass[biblatex]{iacrj}+ instead of
-\verb+\usepackage{biblatex}+; the latter will generate an error
+this. If you use \BibLaTeX, pass the option directly to the class via
+\verb+\documentclass[biblatex]{iacrj}+ instead of loading
+\verb+\usepackage{biblatex}+; 
+the latter will generate an error
 because the \texttt{iacrj.cls} file loads \BibLaTeX\ with a
 specific style.
-
 Here are some example citations: the RSA paper~\cite{RSA78}, the AES
 standard~\cite{AES-FIPS}, and \cite{DBLP:conf/crypto/Kocher96}.
 
