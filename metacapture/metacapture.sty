@@ -1545,23 +1545,26 @@
   \fi% preamble check
 }
 
-\newcommand{\addkeywords}[2][\@empty]{%
+\NewDocumentCommand\addkeywords{om}{%
   \saveexpandmode\noexpandarg % set \noexpandarg locally
-  \IfSubStr{#2}{\and }{%
+  \IfSubStr{#2}{\and}{%
     \PkgErr{Do~not~use~the~\string\and\space~macro~in~\string\addkeywords:~use~","~instead}%
-  }%
+  }{}%
   \restoreexpandmode % restore the previous mode
-  \ifx#1\@empty
-    \checkstring{#2}{Keywords~should~be~free~of~macros.~Use~optional~argument~to~\string\addkeywords}
-    \clist_set:Nn \g_metac_keywords_raw_clist {#2}
-    \clist_set:Nn \g_metac_keywords_plaintext_clist {#2}
-  \else
-    \checkstring{#1}{optional argument to keywords may not contain macros.}
-    \clist_set:Nn \g_metac_keywords_raw_clist {#2}
-    \clist_set:Nn \g_metac_keywords_plaintext_clist {#1}
-  \fi
-  \@writemeta{keywords:~\clist_use:Nnnn \g_metac_keywords_plaintext_clist {,~} {,~} {,~}}
+  \IfNoValueTF{#1}{%
+    % No plain-text version given: the displayed keywords must be macro-free.
+    \checkstring{#2}{Keywords~should~be~free~of~macros.~Use~optional~argument~to~\string\addkeywords}%
+    \clist_gset:Nn \g_metac_keywords_raw_clist {#2}%
+    \clist_gset:Nn \g_metac_keywords_plaintext_clist {#2}%
+  }{%
+    % Plain-text version given in the optional argument.
+    \checkstring{#1}{Optional~argument~to~\string\addkeywords\space~may~not~contain~macros.}%
+    \clist_gset:Nn \g_metac_keywords_raw_clist {#2}%
+    \clist_gset:Nn \g_metac_keywords_plaintext_clist {#1}%
+  }%
+  \@writemeta{keywords:~\clist_use:Nn \g_metac_keywords_plaintext_clist {,~}}%
 }
+
 \ExplSyntaxOff
 
 % fancyvrb: sophisticated verbatim text

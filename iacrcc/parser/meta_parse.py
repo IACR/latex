@@ -15,7 +15,7 @@ in texlive 2025 (perhaps due to this: https://github.com/latex3/latex2e/pull/138
 
 import argparse
 import json
-from nameparser import HumanName
+from nameparser import parse
 from pathlib import Path
 from pylatexenc import latexwalker
 from pylatexenc.latex2text import LatexNodes2Text, get_default_latex_context_db, MacroTextSpec
@@ -144,13 +144,13 @@ def parse_meta(metastr):
                 elif k == 'name':
                     author[k] = v
                     v = decoder.latex_to_text(v)
-                    parsed = HumanName(v)
+                    parsed = parse(v)
                     if parsed:
                         author[k] = str(parsed) # canonicalize name
-                        if parsed.last:
-                            author['familyName'] = parsed.last
-                        if parsed.first:
-                            author['given'] = parsed.first
+                        if parsed.family:
+                            author['familyName'] = parsed.family
+                        if parsed.given:
+                            author['given'] = parsed.given
                     else: # surname is required, so guess if the parser fails.
                         parts = author[k].split()
                         author['familyName'] = parts[-1]

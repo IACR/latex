@@ -19,8 +19,8 @@
 %% This work consists of the files metacapture.sty, metacapture-doc.tex,
 %% metacapture-doc.pdf, and metacapture-sample.tex.
 
-\def\fileversion{0.9.4}
-\def\filedate{2026/07/15}
+\def\fileversion{0.9.5}
+\def\filedate{2026/12/15}
 
 \NeedsTeXFormat{LaTeX2e}[1995/12/01]
 \typeout{^^J  ***  LaTeX class for IACR Journals v\fileversion\space ***^^J}
@@ -104,6 +104,15 @@
 % \IACR@DOI, \IACR@fp, \IACR@no, and \IACR@vol
 
 \ifx\@IACRversion\undefined\def\@IACRversion{preprint}\fi
+\ifx\@IACRjournal\undefined
+  \ClassError{iacrj}{No journal specified}{%
+    Use \string\documentclass[journal=cic]{iacrj},
+    with journal=cic, journal=tosc, or journal=tches.^^J%
+    Continuing with journal=cic.}%
+  \def\@IACRjournal{cic}%
+\fi
+
+\ifx\@IACRversion\undefined\def\@IACRversion{preprint}\fi
 \InputIfFileExists{\jobname.iacrmetadata}{
   \typeout{Read journal metadata}%
 }{}
@@ -120,7 +129,7 @@
       \def\publname{IACR Transactions on Cryptographic Hardware and Embedded Systems}%
       \def\IACR@EISSN{2569-2925}%
     }{%
-      \ClassError{iacrj}{Invalid journal option \@IACRjournal}
+      \ClassError{iacrj}{Invalid journal option \@IACRjournal}{}
     }
   }
 }
@@ -175,12 +184,6 @@
 \fi
 
 \setcounter{tocdepth}{2}
-
-\@ifpackageloaded{biblatex}{}{%
-  \bibliographystyle{alphaurl}%
-  \def\bibliographystyle#1{%
-    \ClassError{iacrj}{The bibliography style is set by iacrj.cls and may not be changed by the author}{}%
-  }}
 
 \if@anonymous
   \RequirePackage[maketitle=iacrj,anonymous,notitlefootnote]{metacapture}
@@ -257,7 +260,7 @@
     % The documentation recommends to load this package last.
     \RequirePackage{totpages}
   }{}% final
-  \@ifpackageloaded{savetrees}{\ClassError{iacrj}{The~savetrees~package~is~not~allowed}{}}
+  \@ifpackageloaded{savetrees}{\ClassError{iacrj}{The~savetrees~package~is~not~allowed}{}}{}
 }
 
 % The TotPages label is not defined until after the \begin{document}.
@@ -272,9 +275,8 @@
 % afterpage: execute command after the next page break
 \RequirePackage{afterpage}
 
+% tikz: create PostScript and PDF graphics in TeX (used for the crossmark image)
 \RequirePackage{tikz}
-\ProcessOptions\relax
-\usetikzlibrary{svg.path}
 
 % Macro for crossmark image.
 \definecolor{c948f8f}{RGB}{148,143,143}
@@ -345,10 +347,16 @@
   \gdef\@IACR@docdate@defined{1}%
 }
 
-% Ensure the bookmark for the reference points to the section header
-% Insert a PDF anchor into the beginning of \refname
-\let\oldrefname\refname%
-\def\refname{\leavevmode\texorpdfstring{\vbox to 0pt{\vss\pdfdest name{references}XYZ\vskip\baselineskip}\relax\oldrefname}{\oldrefname}}%
+% Ensure the bookmark for the references points to the section header:
+% insert a PDF anchor (named destination) at the beginning of \refname.
+% \pdf_destination:nn works with pdfTeX, LuaTeX and XeTeX.
+\ExplSyntaxOn
+\cs_new_protected:Npn \IACR@referencesdest
+  { \pdf_destination:nn { references } { xyz } }
+\ExplSyntaxOff
+\let\oldrefname\refname
+\def\IACR@refname{\leavevmode\texorpdfstring{\vbox to 0pt{\vss\IACR@referencesdest\vskip\baselineskip}\relax\oldrefname}{\oldrefname}}
+\let\refname\IACR@refname
 
 \apptocmd{\thebibliography}{%
   \def\@currentHref{references}\relax%
@@ -365,9 +373,6 @@
     }%
   }{}%
 }
-
-% for backwards compatibility with older iacrj.
-\NewDocumentCommand{\keywords}{om}{\IfNoValueTF{#1}{\addkeywords{#2}}{\addkeywords[#1]{#2}}}
 
 % if the author decides to use biblatex, then we pass options for the style to enforce
 % consistent look and feel.
@@ -388,15 +393,18 @@
     }
     \labelelement{\field[strwidth=2,strside=right]{year}}
   }
-  %% \DeclareNameFormat{author}{%
-  %%   \usebibmacro{name:given-family}{\namepartfamily}{\namepartgiven}{\namepartprefix}{\namepartsuffix}%
-  %% }%
 \else % did not invoke \documentclass[biblatex]{iacrj}
+  % BibTeX workflow: the bibliography style is fixed by the class.
+  \bibliographystyle{alphaurl}%
+  \def\bibliographystyle#1{%
+    \ClassError{iacrj}{The bibliography style is set by iacrj.cls and may not be changed by the author}{}%
+  }%
+  % biblatex must be requested via the class option, not \usepackage.
   \AtBeginDocument{%
     \@ifpackageloaded{biblatex}{%
-      \ClassError{iacrj}{biblatex should be loaded with \@backslashchar documentclass[biblatex]{iacrj}}%
-    }%
-  }
+      \ClassError{iacrj}{biblatex should be loaded with \@backslashchar documentclass[biblatex]{iacrj}}{}%
+    }{}%
+  }%
 \fi%!biblatex
 
 % xurl: Allow URL breaks at any alphanumerical character
@@ -434,7 +442,7 @@
       \ifx\IACR@DOI\@empty\else\href{https://doi.org/\IACR@DOI}{DOI: \IACR@DOI}\fi
     }}%
   }{}% final
-  \ifx\@METAC@license\@empty\else%
+  \ifx\METAC@license\@empty\else%
     % If \license is provided show this for preprint and final (not for submission)
     \ifcsstring{@IACRversion}{submission}{}{%
       \fancyfoot[L]{%
@@ -467,7 +475,7 @@
         }%
       }%
     }% !if @IACRversion != submission
-  \fi% !\@METAC@license
+  \fi% !\METAC@license
   \renewcommand{\headrulewidth}{0pt}
   \renewcommand{\footrulewidth}{0pt}
   }
@@ -703,10 +711,11 @@
 \ExplSyntaxOff
 
 % Store the default font family used
-\let\store@font\familydefault%
+\let\store@font\familydefault
 
 % Store the paper width
-\let\store@paperwidth\paperwidth%
+\newdimen\store@paperwidth
+\global\store@paperwidth=\paperwidth
 
 % One might get an “Unused global options” warning for some of our options.
 % This can be removed using the \XKV@useoption command provided by the xkeyval
