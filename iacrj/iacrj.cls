@@ -13,7 +13,7 @@
 %%
 %% This work has the LPPL maintenance status `maintained'.
 %%
-%% The Current Maintainer of this work is Joppe Bos and 
+%% The Current Maintainer of this work is Joppe W. Bos and 
 %% Kevin S. McCurley, <latex-admin@iacr.org>
 
 \def\IACR@fileversion{0.9.5}

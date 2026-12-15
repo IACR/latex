@@ -17,7 +17,8 @@
 %%
 %% This work has the LPPL maintenance status `maintained'.
 %%
-%% The Current Maintainer of this work is Kevin S. McCurley,
+%% The Current Maintainer of this work is Joppe W. Bos and 
+%% Kevin S. McCurley,
 %% <latex-admin@iacr.org>
 %%
 %% This work consists of the files metacapture.sty, metacapture-doc.tex,
@@ -29,8 +30,8 @@
 %% Package-specific variables are defined with the \METAC@ prefix.
 %% Some variables are also defined in expl3 style with the metac module name.
 
-\def\METAC@fileversion{0.9.2}
-\def\METAC@filedate{2026/07/14}
+\def\METAC@fileversion{0.9.3}
+\def\METAC@filedate{2026/12/15}
 
 % It's not clear what we really need.
 \NeedsTeXFormat{LaTeX2e}[2020-10-01]
@@ -340,13 +341,31 @@
   \ifx\store@addauthor\addauthor\else
     \PkgErr{The \string\addauthor\space macro seems to be redefined}%
   \fi
+  \expandafter\ifx
+    \csname\string\addauthor\endcsname
+    \store@addauthor@internal
+  \else
+    \PkgErr{The internal \string\addauthor\space macro seems to be redefined}%
+  \fi
   \ifx\store@title\title\else
     \ifx\title\relax\else
       \PkgErr{The \string\title\space macro seems to be redefined}%
     \fi
   \fi
+  \expandafter\ifx
+    \csname\string\title\endcsname
+    \store@title@internal
+  \else
+    \PkgErr{The internal \string\title\space macro seems to be redefined}%
+  \fi
   \ifx\store@addaffiliation\addaffiliation\else
     \PkgErr{The \string\addaffiliation\space macro seems to be redefined}%
+  \fi
+  \expandafter\ifx
+    \csname\string\addaffiliation\endcsname
+    \store@addaffiliation@internal
+  \else
+    \PkgErr{The internal \string\addaffiliation\space macro seems to be redefined}%
   \fi
   % Final version requires textabstract.
   \if@metacapture@textabstract
@@ -1130,26 +1149,29 @@
       \hypersetup{pdfauthor={hidden~for~submission}}
     \else
       \hypersetup{pdfauthor={\METAC@listofauthors}}
-      \tl_if_eq:NnTF \g_metac_emailreq_tl {one}{%
-        % When we produce the final version we need at least one e-mail address
-        \ifnum\theMETAC@email@cnt<1\relax
-          \PkgErr{At least one author must supply an e-mail address}
-        \fi
-      }{
-        \tl_if_eq:NnTF \g_metac_emailreq_tl {all}{%
-          \ifnum\theMETAC@email@cnt<\theMETAC@author@cnt\relax
-            \PkgErr{All authors must supply an email address}%
-          \fi
-        } {}
-      }
     \fi
   } {}
+ % Validate required email addresses independently of hyperref.
+  \if@metacapture@anonymous\else
+    \tl_if_eq:NnTF \g_metac_emailreq_tl {one} {%
+      \ifnum\theMETAC@email@cnt<1\relax
+        \PkgErr{At~least~one~author~must~supply~an~e-mail~address}
+      \fi
+    } {
+      \tl_if_eq:NnT \g_metac_emailreq_tl {all} {%
+        \ifnum\theMETAC@email@cnt<\theMETAC@author@cnt\relax
+          \PkgErr{All~authors~must~supply~an~email~address}
+        \fi
+      }
+    }
+  \fi  
   \tl_if_eq:NnTF \g_metac_maketitle_tl {none} {
     \typeout{Using~maketitle~from~document~class}
   } {
     \typeout{Using~maketitle~from~metacapture~package}
     \renewcommand{\maketitle}{\METAC@maketitle}
   }
+  
 }
 
 % Add support to display the provided e-mail addresses
@@ -1245,33 +1267,46 @@
   \clist_set:Nn \l_tmpa_clist {name,orcid,inst,surname,email}
   \clist_map_inline:Nn \l_tmpa_clist {
     \prop_get:NnNTF \l_tmpa_prop {##1} \l_tmpa_tl {
-      \@writemeta{\META@CSS ##1: \l_tmpa_tl}
+      \@writemeta{\META@CSS ##1:~\l_tmpa_tl}
     } {}
   }
   % roles is written separately so that the whitespace in the
   % comma-separated list can be normalized first.
   \prop_get:NnNTF \l_tmpa_prop {roles} \l_tmpa_tl {
     \clist_set:NV \l_tmpb_clist \l_tmpa_tl
-    \@writemeta{\META@CSS roles: \clist_use:Nn \l_tmpb_clist {,}}
+    \@writemeta{\META@CSS roles:~\clist_use:Nn \l_tmpb_clist {,}}
   } {}
 }
 
-\let\store@addauthor\addauthor% Save macro away
-
+% Save the outer wrapper and internal implementation.
+\let\store@addauthor\addauthor
+\expandafter\let\expandafter\store@addauthor@internal
+  \csname\string\addauthor\endcsname
+  
 % Define the \addfunding macro to capture funding meta-data
 \newcommand{\addfunding}[2][\@empty]{%
-  \ifx\@onlypreamble\@notprerr\PkgErr{\string\addfunding\space may only be used before \string\begin{document}}\fi
-  \MathAllowedInCheckStringfalse
-  \checkstring{#2}{Funder name should not contain macros or math}%
-  \keys_set:nn { metacapture / funding } { name={#2}, #1 }
-  \seq_put_right:Nn \g_metac_funders_seq { name={#2}, #1 }
-  \prop_clear:N \l_tmpa_prop
-  \prop_set_from_keyval:Nn \l_tmpa_prop {name={#2}, #1}
-  \@writemeta{funding:}%
-  \prop_map_inline:Nn \l_tmpa_prop {
-    \@writemeta{\META@CSS ##1: ##2}%
-  }
+  \ifx\@onlypreamble\@notprerr\PkgErr{\string\addfunding\space may~only~be~used~before~\string\begin{document}}\fi
+ \bool_lazy_or:nnTF
+    { \str_if_eq_p:nn {#1} { \@empty } }
+    { \tl_if_blank_p:n {#1} }
+    {
+      \PkgErr{\string\addfunding{#2}~is~missing~funding~details.~
+        Supply~at~least~one~key,~e.g.~\string\addfunding[grantid=...]{#2}}
+    }
+    {
+      \MathAllowedInCheckStringfalse
+      \checkstring{#2}{Funder~name~should~not~contain~macros~or~math}%
+      \keys_set:nn { metacapture / funding } { name={#2}, #1 }
+      \seq_put_right:Nn \g_metac_funders_seq { name={#2}, #1 }
+      \prop_clear:N \l_tmpa_prop
+      \prop_set_from_keyval:Nn \l_tmpa_prop {name={#2}, #1}
+      \@writemeta{funding:}%
+      \prop_map_inline:Nn \l_tmpa_prop {
+        \@writemeta{\META@CSS ##1:~##2}%
+      }
+    }
 }
+
 \ExplSyntaxOff
 
 % This is a complicated implementation to test whether a token list is
@@ -1401,7 +1436,7 @@
   } {
     \expandafter\checkstring\expandafter{\g_metac_titleplain_tl}{plaintext~title~contains~macros}
   }
-  \@writemeta{schema: \METAC@fileversion}
+  \@writemeta{schema:~\METAC@fileversion}
   \@writemeta{title:~\g_metac_titleplain_tl}
   \gdef\@title{#2}%
 }
@@ -1426,8 +1461,11 @@
   \appto{\@title}{\\#2}
 }
 
-\let\store@title\title% Save macro away to check if it was changed.
-
+% Save the outer wrapper and internal implementation.
+\let\store@title\title
+\expandafter\let\expandafter\store@title@internal
+  \csname\string\title\endcsname
+  
 \newcommand\addaffiliation[2][]{
   \ifx\@onlypreamble\@notprerr\PkgErr{\string\addaffiliation\space may only be used before \string\begin{document}}\fi
   \stepcounter{METAC@affil@cnt}%
@@ -1440,7 +1478,7 @@
   \prop_set_from_keyval:Nn \l_tmpa_prop {name={#2}, #1}
   \@writemeta{affiliation:}%
   \prop_map_inline:Nn \l_tmpa_prop {
-    \@writemeta{\META@CSS ##1: ##2}%
+    \@writemeta{\META@CSS ##1:~##2}%
   }
   \if@metacapture@cityrequired{%
     \prop_if_in:NnTF \l_tmpa_prop {city} {} {%
@@ -1455,13 +1493,25 @@
 }
 \ExplSyntaxOff
 
-\let\store@addaffiliation\addaffiliation% Save macro away
+% Save the outer wrapper and internal implementation.
+\let\store@addaffiliation\addaffiliation
+\expandafter\let\expandafter\store@addaffiliation@internal
+  \csname\string\addaffiliation\endcsname
 
 \if@metacapture@anonymous
   \gdef\@author{Anonymous~Submission}%
   \gdef\METAC@listofauthors{}%
   \renewcommand{\addauthor}[2][]{}%
   \renewcommand{\addaffiliation}[2][]{}%
+
+  % Update saved definitions to reflect anonymous mode.
+  \let\store@addauthor\addauthor
+  \expandafter\let\expandafter\store@addauthor@internal
+    \csname\string\addauthor\endcsname
+
+  \let\store@addaffiliation\addaffiliation
+  \expandafter\let\expandafter\store@addaffiliation@internal
+    \csname\string\addaffiliation\endcsname
 \fi
 
 \newcommand{\METAC@inst}[1]{%
@@ -1478,17 +1528,6 @@
       \unskip$^{,\,#1}$%
     \fi
   \fi
-}
-
-\AddToHook{begindocument/before}{
-  \@ifpackageloaded{babel}{%
-    % Ensure the bookmark for the reference points to the section header
-    % Insert a PDF anchor into the beginning of \refname
-    % Add this to captionsenglish to avoid problems when babel is used
-    \addto\captionsenglish{%
-      \gdef\refname{\leavevmode\texorpdfstring{\vbox to 0pt{\vss\pdfdest name{references}XYZ\vskip\baselineskip}\relax\oldrefname}{\oldrefname}}%
-    }%
-  }{}%
 }
 
 % We are currently depending on the doclicense package for embedding
@@ -1538,7 +1577,7 @@
            \@writemeta{license:~\METAC@license}
          }{
            \PkgErr{Invalid~license:~#1\space you~should~use~an~accepted~SPDX~identifier}
-           \global\def\METAC@license\@empty
+           \global\let\METAC@license\@empty
          }%
        }
     \else\PkgErr{License~has~already~been~set}\fi%
