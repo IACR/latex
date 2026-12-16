@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from pylatexenc.latex2text import LatexNodes2Text
-from nameparser import HumanName
+from nameparser import parse as parse_name
 from xml.etree import ElementTree as ET
 from xml.dom import minidom
 import latex2mathml.converter
@@ -137,15 +137,15 @@ def add_jats_persons(cite_node, persons):
     """
     for person in persons:
         person_node = ET.SubElement(cite_node, 'person')
-        humanname = HumanName(person['name'])
+        humanname = parse_name(person['name'])
         given = ''
-        if humanname.first:
-            given = humanname.first
+        if humanname.given:
+            given = humanname.given
             if humanname.middle:
                 given += ' ' + humanname.middle
             ET.SubElement(person_node, 'given-names').text = given
-        if humanname.last:
-            ET.SubElement(person_node, 'surname').text = humanname.last
+        if humanname.family:
+            ET.SubElement(person_node, 'surname').text = humanname.family
         else:
             ET.SubElement(person_node, 'surname').text = person['name']
         
@@ -309,13 +309,13 @@ def read_meta(metafile):
                     if k == 'name':
                         author[k] = v
                         v = decoder.latex_to_text(v)
-                        parsed = HumanName(v)
+                        parsed = parse_name(v)
                         if parsed:
                             author[k] = str(parsed) # canonicalize name
-                            if parsed.last:
-                                author['surname'] = parsed.last
-                            if parsed.first:
-                                author['given'] = parsed.first
+                            if parsed.family:
+                                author['surname'] = parsed.family
+                            if parsed.given:
+                                author['given'] = parsed.given
                         else: # surname is required, so guess if the parser fails.
                             parts = author[k].split()
                             author['surname'] = parts[-1]

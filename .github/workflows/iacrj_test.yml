@@ -37,7 +37,7 @@ jobs:
       working-directory: iacrj/tests
       run: |
         python -m pip install --upgrade pip
-        pip install pytest pdfplumber pdfminer python-xmp-toolkit nameparser xmp pylatexenc pypdf
+        pip install pytest pdfplumber pdfminer python-xmp-toolkit "nameparser>=3.0" xmp pylatexenc pypdf
     - name: Tests for iacrj.sty
       working-directory: iacrj/tests
       run: |
