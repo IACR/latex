@@ -729,6 +729,13 @@
 
 %TODO abstract appears before title in some document classes, so this is dangerous.
 \ExplSyntaxOn
+\AddToHook{env/abstract/before}{%
+  \clist_if_empty:NF \g_metac_keywords_plaintext_clist
+    {
+      \exp_args:Nx \hypersetup
+        { pdfkeywords = { \exp_not:V \g_metac_keywords_plaintext_clist } }
+    }
+}
 \AddToHook{env/abstract/after}{%
   \clist_if_empty:NTF \g_metac_keywords_raw_clist {} {
     \smallskip\par\noindent\textbf{\noindent\textsf{Keywords:}}~\clist_use:Nnnn \g_metac_keywords_raw_clist {,~} {,~} {,~}
