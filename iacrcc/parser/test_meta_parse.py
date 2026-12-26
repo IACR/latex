@@ -709,7 +709,7 @@ def test_latex():
         assert decoder.latex_to_text(key) == output
 
 def test_metacapture():
-    metatxt = Path('testdata/metadoc.meta').read_text(encoding='UTF-8')
+    metatxt = (Path(__file__).parent / 'testdata/metadoc.meta').read_text(encoding='UTF-8')
     data = parse_meta(metatxt)
     assert data['schema'] == '0.9'
     assert data['subtitle'] == 'Structured metadata from authors'
